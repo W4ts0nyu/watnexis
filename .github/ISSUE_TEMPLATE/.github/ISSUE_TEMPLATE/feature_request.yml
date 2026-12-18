@@ -1,0 +1,33 @@
+name: Feature Request
+description: Suggest a new feature or improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感謝你對 Watnexis 提出建議！
+        請勿提交個人敏感資訊。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你希望解決什麼問題？
+      description: 描述目前使用上遇到的不便。
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 你希望增加什麼功能？
+      description: 請描述你期待的功能或改善方式。
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: 其他補充
+    validations:
+      required: false
