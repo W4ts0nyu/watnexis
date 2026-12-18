@@ -1,0 +1,50 @@
+name: Bug Report
+description: Report a problem or unexpected behavior in Watnexis.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感謝你協助改善 Watnexis！
+        請勿提交 PIN、配對碼、IP、檔案內容或其他敏感資訊。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 問題描述
+      description: 請簡單描述遇到的問題。
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 重現步驟
+      description: 請描述如何重現這個問題。
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: 瀏覽器及版本
+      placeholder: Chrome 版本等
+    validations:
+      required: false
+
+  - type: input
+    id: device
+    attributes:
+      label: 裝置及作業系統
+      placeholder: Windows 11、Android 等
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: 其他資訊
+      description: 其他有助於排查問題的資訊。
+    validations:
+      required: false
