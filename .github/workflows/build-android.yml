@@ -22,10 +22,12 @@ jobs:
           java-version: "17"
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Validate JavaScript
-        run: npm run check
+        run: |
+          npm run check
+          node --check public/sw.js
 
       - name: Add & Sync Capacitor Android Project
         run: |
