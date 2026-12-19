@@ -1,4 +1,4 @@
-const CACHE_NAME = "watnexis-shell-v8";
+const CACHE_NAME = "watnexis-shell-v9";
 
 const SHELL_ASSETS = [
   "/",

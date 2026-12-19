@@ -46,6 +46,8 @@ const state = {
   cleanupReceiverData: () => {},
   history: [],
   intentionalClose: false,
+  signalingAuthenticated: false,
+  cancelAfterAuth: false,
 };
 
 if (SIGNALING_BASE.includes("<你的帳號>")) {
@@ -53,9 +55,25 @@ if (SIGNALING_BASE.includes("<你的帳號>")) {
 }
 
 // ---------- Helpers ----------
-function wsUrl(code, role, ticket) {
+function wsUrl(code, role) {
   const base = SIGNALING_BASE.replace(/^http/, "ws");
-  return `${base}/ws?code=${encodeURIComponent(code)}&role=${role}&ticket=${encodeURIComponent(ticket || "")}`;
+  return `${base}/ws?code=${encodeURIComponent(code)}&role=${role}`;
+}
+
+function sendWebSocketAuth(ws, ticket) {
+  if (ws.readyState !== WebSocket.OPEN || typeof ticket !== "string" || !ticket) return false;
+  ws.send(JSON.stringify({ type: "auth", ticket }));
+  return true;
+}
+
+function isAuthOk(data) {
+  if (typeof data !== "string" || data.length > 128) return false;
+  try {
+    const msg = JSON.parse(data);
+    return hasExactKeys(msg, ["type"]) && msg.type === "auth-ok";
+  } catch {
+    return false;
+  }
 }
 
 function isHttpUrl(value) {
@@ -248,6 +266,8 @@ function addHistory(role, code, label, size, status) {
 
 function cleanupConnection() {
   state.intentionalClose = true;
+  state.signalingAuthenticated = false;
+  state.cancelAfterAuth = false;
   clearInterval(state.countdownTimer);
   try { state.ws?.close(); } catch {}
   try { state.pc?.close(); } catch {}
@@ -421,6 +441,8 @@ $("btn-create-code").addEventListener("click", async () => {
   }
 
   state.activeCode = data.code;
+  state.signalingAuthenticated = false;
+  state.cancelAfterAuth = false;
   const totalSize = kind === "file"
     ? files.reduce((s, f) => s + f.size, 0)
     : new Blob([textPayload]).size;
@@ -448,7 +470,8 @@ $("btn-create-code").addEventListener("click", async () => {
 
   const iceConfig = await getIceConfig();
   state.intentionalClose = false;
-  const ws = new WebSocket(wsUrl(data.code, "sender", data.senderTicket));
+  const senderTicket = data.senderTicket;
+  const ws = new WebSocket(wsUrl(data.code, "sender"));
   let pc = null;
   let dc = null;
   let localIceQueue = [];
@@ -519,7 +542,7 @@ $("btn-create-code").addEventListener("click", async () => {
         return;
       }
       try {
-        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "ice", candidate: e.candidate }));
+        if (ws.readyState === WebSocket.OPEN && state.signalingAuthenticated) ws.send(JSON.stringify({ type: "ice", candidate: e.candidate }));
         else {
           if (localIceQueue.length >= MAX_ICE_CANDIDATES) throw new Error("ICE queue limit exceeded");
           localIceQueue.push(e.candidate);
@@ -539,11 +562,34 @@ $("btn-create-code").addEventListener("click", async () => {
   };
 
   ws.onopen = () => {
-    if (!flushIceQueue(ws, localIceQueue)) markSenderInterrupted("ICE 候選超過限制或信令傳送失敗，請重新建立房間。");
+    try {
+      if (!sendWebSocketAuth(ws, senderTicket)) throw new Error("Unable to authenticate signaling socket");
+    } catch {
+      markSenderInterrupted("信令驗證失敗，請重新建立房間後再傳一次。");
+    }
   };
 
   ws.onmessage = async (evt) => {
     try {
+      if (!state.signalingAuthenticated) {
+        if (!isAuthOk(evt.data)) throw new Error("Invalid WebSocket authentication response");
+        state.signalingAuthenticated = true;
+        if (state.cancelAfterAuth) {
+          state.cancelAfterAuth = false;
+          if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "cancel" }));
+          cleanupConnection();
+          state.files = [];
+          renderFiles();
+          $("sender-active").classList.add("hidden");
+          $("sender-setup").classList.remove("hidden");
+          $("btn-sender-cancel").disabled = false;
+          setBadge("sender-badge", "準備就緒", "slate");
+          toast("已取消並釋放代碼", "dark");
+          return;
+        }
+        if (!flushIceQueue(ws, localIceQueue)) throw new Error("ICE queue flush failed");
+        return;
+      }
       const msg = parsePeerSignal(evt.data, "sender");
       if (!msg) throw new Error("Invalid signaling message");
       if (senderRoomClosed) return;
@@ -573,6 +619,7 @@ $("btn-create-code").addEventListener("click", async () => {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         if (ws.readyState !== WebSocket.OPEN) throw new Error("Signaling socket closed");
+        if (!state.signalingAuthenticated || ws.readyState !== WebSocket.OPEN) throw new Error("Signaling socket is not authenticated");
         ws.send(JSON.stringify({ type: "offer", sdp: offer }));
       } else if (msg.type === "answer") {
         if (!senderPeerJoined || senderAnswerReceived) throw new Error("Unexpected answer");
@@ -754,12 +801,21 @@ $("btn-copy-link").addEventListener("click", () => {
 });
 
 $("btn-sender-cancel").addEventListener("click", () => {
-  if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: "cancel" }));
+  if (state.activeCode && !state.signalingAuthenticated) {
+    state.cancelAfterAuth = true;
+    $("btn-sender-cancel").disabled = true;
+    toast("正在完成連線驗證後取消…", "info");
+    return;
+  }
+  if (state.ws && state.ws.readyState === 1 && state.signalingAuthenticated) {
+    state.ws.send(JSON.stringify({ type: "cancel" }));
+  }
   cleanupConnection();
   state.files = [];
   renderFiles();
   $("sender-active").classList.add("hidden");
   $("sender-setup").classList.remove("hidden");
+  $("btn-sender-cancel").disabled = false;
   setBadge("sender-badge", "準備就緒", "slate");
   toast("已取消並釋放代碼", "dark");
 });
@@ -891,7 +947,10 @@ async function startReceive() {
 
   const iceConfig = await getIceConfig();
   state.intentionalClose = false;
-  const ws = new WebSocket(wsUrl(code, "receiver", data.receiverTicket));
+  const receiverTicket = data.receiverTicket;
+  state.signalingAuthenticated = false;
+  state.cancelAfterAuth = false;
+  const ws = new WebSocket(wsUrl(code, "receiver"));
   const pc = new RTCPeerConnection(iceConfig);
   const localIceQueue = [];
   const remoteIceQueue = [];
@@ -955,7 +1014,7 @@ async function startReceive() {
       return;
     }
     try {
-      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "ice", candidate: e.candidate }));
+      if (ws.readyState === WebSocket.OPEN && state.signalingAuthenticated) ws.send(JSON.stringify({ type: "ice", candidate: e.candidate }));
       else {
         if (localIceQueue.length >= MAX_ICE_CANDIDATES) throw new Error("ICE queue limit exceeded");
         localIceQueue.push(e.candidate);
@@ -965,11 +1024,21 @@ async function startReceive() {
     }
   };
   ws.onopen = () => {
-    if (!flushIceQueue(ws, localIceQueue)) markReceiverInterrupted("ICE 候選超過限制或信令傳送失敗，請重新加入房間。");
+    try {
+      if (!sendWebSocketAuth(ws, receiverTicket)) throw new Error("Unable to authenticate signaling socket");
+    } catch {
+      markReceiverInterrupted("信令驗證失敗，請重新加入房間並重新傳輸。");
+    }
   };
 
   ws.onmessage = async (evt) => {
     try {
+      if (!state.signalingAuthenticated) {
+        if (!isAuthOk(evt.data)) throw new Error("Invalid WebSocket authentication response");
+        state.signalingAuthenticated = true;
+        if (!flushIceQueue(ws, localIceQueue)) throw new Error("ICE queue flush failed");
+        return;
+      }
       const msg = parsePeerSignal(evt.data, "receiver");
       if (!msg) throw new Error("Invalid signaling message");
       if (receiverTransferComplete || receiverInterrupted) return;
@@ -984,7 +1053,7 @@ async function startReceive() {
         while (remoteIceQueue.length) await pc.addIceCandidate(remoteIceQueue.shift());
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
-        if (ws.readyState !== WebSocket.OPEN) throw new Error("Signaling socket closed");
+        if (!state.signalingAuthenticated || ws.readyState !== WebSocket.OPEN) throw new Error("Signaling socket is not authenticated");
         ws.send(JSON.stringify({ type: "answer", sdp: answer }));
       } else if (msg.type === "ice") {
         if (++remoteIceCount > MAX_ICE_CANDIDATES) throw new Error("Too many ICE candidates");
@@ -1107,7 +1176,7 @@ async function startReceive() {
             setBadge("recv-badge", isLink ? "已收到連結" : "已收到文字", "green");
             addHistory("接收", code, isLink ? "連結" : "文字訊息", contentSize, "已完成");
             toast(isLink ? "已收到連結！" : "已收到文字訊息！", "success");
-            if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "burn" }));
+            if (state.signalingAuthenticated && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "burn" }));
             return;
           }
 
@@ -1230,7 +1299,7 @@ async function startReceive() {
             setBadge("recv-badge", "已完成", "green");
             addHistory("接收", code, String(state.receivedFiles.length) + " 個檔案", totalSize, "已完成");
             toast("全部檔案接收完成！", "success");
-            if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "burn" }));
+            if (state.signalingAuthenticated && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "burn" }));
             return;
           }
 

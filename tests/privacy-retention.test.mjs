@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
+import { createHash } from "node:crypto";
 
 const root = new URL("../", import.meta.url);
 const workerSource = fs.readFileSync(new URL("worker/index.js", root), "utf8")
@@ -10,7 +11,7 @@ globalThis.DurableObject = class { constructor(ctx, env) { this.ctx = ctx; this.
 const workerModule = await import(`data:text/javascript;base64,${Buffer.from(workerSource).toString("base64")}`);
 
 class FakeStorage {
-  constructor() { this.data = new Map(); this.alarmAt = null; }
+  constructor() { this.data = new Map(); this.alarmAt = null; this.transactionQueue = Promise.resolve(); }
   async pause() { await new Promise((resolve) => setTimeout(resolve, 1)); }
   async get(key) { await this.pause(); const value = this.data.get(key); return value === undefined ? undefined : structuredClone(value); }
   async put(key, value) { await this.pause(); this.data.set(key, structuredClone(value)); }
@@ -18,6 +19,15 @@ class FakeStorage {
   async deleteAll() { await this.pause(); this.data.clear(); }
   async setAlarm(time) { await this.pause(); this.alarmAt = time; }
   async deleteAlarm() { await this.pause(); this.alarmAt = null; }
+  transaction(operation) {
+    const result = this.transactionQueue.then(() => operation(this), () => operation(this));
+    this.transactionQueue = result.then(() => undefined, () => undefined);
+    return result;
+  }
+}
+
+function hashTicket(ticket) {
+  return createHash("sha256").update(ticket).digest("hex");
 }
 
 function request(path, method = "POST") {
@@ -64,12 +74,24 @@ test("parallel create requests and an interleaved alarm preserve counts and sche
   assert.equal(status.attemptsLeft, 0);
 });
 
+test("RateLimiter caps and expires WebSocket upgrade attempts per IP record", async () => {
+  const storage = new FakeStorage();
+  const limiter = new workerModule.RateLimiter({ storage }, {});
+  const responses = await Promise.all(Array.from({ length: 31 }, () => limiter.fetch(request("/ws"))));
+  assert.equal(responses.filter((response) => response.status === 200).length, 30);
+  assert.equal(responses.filter((response) => response.status === 429).length, 1);
+  assert.equal(storage.data.get("ws-limit").count, 31);
+  const expiredAt = Date.now() + 10 * 60 * 1000;
+  await limiter.cleanupExpired(expiredAt);
+  assert.equal(storage.data.has("ws-limit"), false);
+});
+
 class FakeSocket {
   constructor() { this.readyState = 1; this.handlers = {}; this.sent = []; }
   accept() {}
   addEventListener(name, handler) { this.handlers[name] = handler; }
   send(data) { this.sent.push(data); }
-  close() { this.readyState = 3; }
+  close(code = 1000, reason = "") { this.readyState = 3; this.closeCode = code; this.closeReason = reason; }
 }
 let lastSocketPair = null;
 globalThis.WebSocketPair = class {
@@ -78,23 +100,32 @@ globalThis.WebSocketPair = class {
 
 async function openRoomForRole({ burnAfterRead = true, role = "receiver" } = {}) {
   const storage = new FakeStorage();
-  const ticketKey = role === "sender" ? "senderTicket" : "receiverTicket";
+  const ticket = "one-use-test-ticket";
+  const ticketKey = role === "sender" ? "senderTicketHash" : "receiverTicketHash";
   storage.data.set("meta", {
     expiresAt: Date.now() + 60_000,
     burnAfterRead,
-    [ticketKey]: "one-use-test-ticket",
-    senderTicket: role === "sender" ? "one-use-test-ticket" : "",
-    receiverTicket: role === "receiver" ? "one-use-test-ticket" : "",
+    [ticketKey]: hashTicket(ticket),
+    senderTicketHash: role === "sender" ? hashTicket(ticket) : "",
+    receiverTicketHash: role === "receiver" ? hashTicket(ticket) : "",
+    receiverTicketExpiresAt: role === "receiver" ? Date.now() + 10_000 : 0,
   });
   await storage.setAlarm(Date.now() + 60_000);
   const room = new workerModule.TransferRoom({ storage }, {});
+  const socket = await openPendingSocket(room, role);
+  await socket.handlers.message({ data: JSON.stringify({ type: "auth", ticket }) });
+  assert.ok(socket.sent.some((value) => JSON.parse(value).type === "auth-ok"));
+  return { room, storage, socket, ticket };
+}
+
+async function openPendingSocket(room, role = "receiver") {
   try {
-    await room.fetch(new Request(`https://room.test/ws?role=${role}&ticket=one-use-test-ticket`));
+    await room.fetch(new Request(`https://room.test/ws?role=${role}`));
   } catch (error) {
     // Node rejects the Workers-specific HTTP 101 response after the handlers are installed.
     assert.match(String(error), /status/i);
   }
-  return { room, storage, socket: lastSocketPair[1] };
+  return lastSocketPair[1];
 }
 
 test("TransferRoom cancel, burn, expiry and abnormal close clear alarm and room storage", async () => {
@@ -136,15 +167,208 @@ test("TransferRoom retains a completed room only for a clean no-burn close", asy
   assert.ok(Number.isFinite(storage.alarmAt));
   const ticketResponse = await room.fetch(new Request("https://room.test/authorize", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ receiverTicket: "second-test-ticket" }),
+    body: JSON.stringify({ receiverTicketHash: hashTicket("second-test-ticket") }),
   }));
   assert.equal(ticketResponse.status, 200, "same room issues a fresh receiver ticket");
-  try {
-    await room.fetch(new Request("https://room.test/ws?role=receiver&ticket=second-test-ticket"));
-  } catch (error) {
-    assert.match(String(error), /status/i);
-  }
+  const secondSocket = await openPendingSocket(room, "receiver");
+  await secondSocket.handlers.message({ data: JSON.stringify({ type: "auth", ticket: "second-test-ticket" }) });
   assert.equal(room.sessions.has("receiver"), true, "second receiver is accepted");
+});
+
+test("WebSocket URL excludes Ticket and requires auth-ok before signaling", async () => {
+  const app = fs.readFileSync(new URL("public/app.js", root), "utf8");
+  const worker = fs.readFileSync(new URL("worker/index.js", root), "utf8");
+  assert.match(app, /function wsUrl\(code, role\)[\s\S]*?\/ws\?code=\$\{encodeURIComponent\(code\)\}&role=\$\{role\}/);
+  assert.doesNotMatch(app, /wsUrl\([^\n]*Ticket\)/i);
+  assert.match(worker, /url\.searchParams\.has\("ticket"\)/);
+  assert.match(app, /sendWebSocketAuth\(ws, senderTicket\)/);
+  assert.match(app, /sendWebSocketAuth\(ws, receiverTicket\)/);
+  assert.match(app, /if \(!state\.signalingAuthenticated\) \{[\s\S]*?isAuthOk\(evt\.data\)/);
+
+  const { room, socket, storage } = await openRoomForRole({ role: "sender" });
+  assert.equal(room.sessions.get("sender"), socket);
+  assert.equal(storage.data.get("meta").senderTicketHash, "", "successful auth consumes the stored hash");
+});
+
+test("unauthenticated signaling is rejected without affecting an authorized peer", async () => {
+  const { room, storage, socket: sender } = await openRoomForRole({ role: "sender" });
+  const receiverTicket = "unverified-receiver-ticket";
+  storage.data.get("meta").receiverTicketHash = hashTicket(receiverTicket);
+  storage.data.get("meta").receiverTicketExpiresAt = Date.now() + 10_000;
+  await storage.put("meta", storage.data.get("meta"));
+  const receiver = await openPendingSocket(room, "receiver");
+  const senderMessagesBefore = sender.sent.length;
+
+  await receiver.handlers.message({ data: JSON.stringify({ type: "offer", sdp: { type: "offer", sdp: "fake" } }) });
+  assert.equal(receiver.closeCode, 1008, "non-auth first frame is closed immediately");
+  assert.equal(room.sessions.get("sender"), sender, "authorized sender remains connected");
+  assert.equal(sender.sent.length, senderMessagesBefore, "no peer-joined or signaling is sent to the sender");
+  assert.ok(storage.data.has("meta"), "unverified close does not delete the room");
+  assert.equal(storage.data.get("meta").receiverTicketHash, hashTicket(receiverTicket), "failure does not consume the valid ticket");
+
+  const retry = await openPendingSocket(room, "receiver");
+  await retry.handlers.message({ data: JSON.stringify({ type: "auth", ticket: receiverTicket }) });
+  assert.equal(room.sessions.get("receiver"), retry, "valid ticket can still authorize after the failed attempt");
+});
+
+test("wrong Ticket is rejected and leaves the valid Ticket usable", async () => {
+  const { room, storage } = await openRoomForRole({ role: "sender" });
+  const validTicket = "correct-ticket-for-room";
+  const meta = storage.data.get("meta");
+  meta.receiverTicketHash = hashTicket(validTicket);
+  meta.receiverTicketExpiresAt = Date.now() + 10_000;
+  await storage.put("meta", meta);
+
+  const wrongSocket = await openPendingSocket(room, "receiver");
+  await wrongSocket.handlers.message({ data: JSON.stringify({ type: "auth", ticket: "incorrect-ticket-value" }) });
+  assert.equal(wrongSocket.closeCode, 1008);
+  assert.equal(room.sessions.has("receiver"), false);
+  assert.ok(storage.data.has("meta"));
+  assert.equal(storage.data.get("meta").receiverTicketHash, hashTicket(validTicket));
+  const correctSocket = await openPendingSocket(room, "receiver");
+  await correctSocket.handlers.message({ data: JSON.stringify({ type: "auth", ticket: validTicket }) });
+  assert.equal(room.sessions.get("receiver"), correctSocket);
+});
+
+test("parallel Ticket authentication consumes a Ticket at most once", async () => {
+  const storage = new FakeStorage();
+  const ticket = "same-ticket-used-concurrently";
+  storage.data.set("meta", { expiresAt: Date.now() + 60_000, burnAfterRead: false, receiverTicketHash: hashTicket(ticket), receiverTicketExpiresAt: Date.now() + 10_000 });
+  const room = new workerModule.TransferRoom({ storage }, {});
+  const first = await openPendingSocket(room, "receiver");
+  const second = await openPendingSocket(room, "receiver");
+
+  await Promise.all([
+    first.handlers.message({ data: JSON.stringify({ type: "auth", ticket }) }),
+    second.handlers.message({ data: JSON.stringify({ type: "auth", ticket }) }),
+  ]);
+  assert.equal(room.sessions.has("receiver"), true);
+  assert.equal([first, second].filter((socket) => socket.sent.some((value) => JSON.parse(value).type === "auth-ok")).length, 1);
+  assert.equal([first, second].filter((socket) => socket.closeCode === 1008).length, 1);
+  assert.equal(storage.data.get("meta").receiverTicketHash, "");
+  assert.equal(storage.data.get("meta").receiverTicketExpiresAt, 0);
+});
+
+test("receiver Ticket reservation rejects concurrent issuances without replacing the first Ticket", async () => {
+  const storage = new FakeStorage();
+  storage.data.set("meta", { expiresAt: Date.now() + 60_000, burnAfterRead: false, receiverTicketHash: "", receiverTicketExpiresAt: 0 });
+  const room = new workerModule.TransferRoom({ storage }, {});
+  const firstHash = hashTicket("first-reserved-receiver-ticket");
+  const secondHash = hashTicket("second-reserved-receiver-ticket");
+  const makeRequest = (hash) => new Request("https://room.test/authorize", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ receiverTicketHash: hash }),
+  });
+
+  const [first, second] = await Promise.all([room.fetch(makeRequest(firstHash)), room.fetch(makeRequest(secondHash))]);
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 409);
+  assert.equal(storage.data.get("meta").receiverTicketHash, firstHash);
+  assert.ok(storage.data.get("meta").receiverTicketExpiresAt > Date.now());
+
+  const blocked = await room.fetch(makeRequest(secondHash));
+  assert.equal(blocked.status, 409, "a later requester cannot replace an unexpired reservation");
+  assert.equal(storage.data.get("meta").receiverTicketHash, firstHash);
+});
+
+test("expired receiver reservation can be replaced and the expired Ticket is rejected", async () => {
+  const storage = new FakeStorage();
+  storage.data.set("meta", { expiresAt: Date.now() + 60_000, burnAfterRead: false, receiverTicketHash: "", receiverTicketExpiresAt: 0 });
+  const room = new workerModule.TransferRoom({ storage }, {});
+  const oldTicket = "old-expired-reservation-ticket";
+  const newTicket = "new-replacement-reservation-ticket";
+  const authorize = (ticket) => room.fetch(new Request("https://room.test/authorize", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ receiverTicketHash: hashTicket(ticket) }),
+  }));
+
+  assert.equal((await authorize(oldTicket)).status, 200);
+  const expiredMeta = storage.data.get("meta");
+  expiredMeta.receiverTicketExpiresAt = Date.now() - 1;
+  await storage.put("meta", expiredMeta);
+  assert.equal((await authorize(newTicket)).status, 200);
+  assert.equal(storage.data.get("meta").receiverTicketHash, hashTicket(newTicket));
+
+  const oldSocket = await openPendingSocket(room, "receiver");
+  await oldSocket.handlers.message({ data: JSON.stringify({ type: "auth", ticket: oldTicket }) });
+  assert.equal(oldSocket.closeCode, 1008);
+  assert.equal(storage.data.get("meta").receiverTicketHash, hashTicket(newTicket));
+  assert.equal(storage.data.get("meta").receiverTicketExpiresAt > Date.now(), true);
+
+  const newSocket = await openPendingSocket(room, "receiver");
+  await newSocket.handlers.message({ data: JSON.stringify({ type: "auth", ticket: newTicket }) });
+  assert.equal(room.sessions.get("receiver"), newSocket);
+  assert.equal(storage.data.get("meta").receiverTicketHash, "");
+  assert.equal(storage.data.get("meta").receiverTicketExpiresAt, 0);
+});
+
+test("a successful Receiver auth releases reservation for the next reusable-room recipient", async () => {
+  const { room, storage, socket } = await openRoomForRole({ burnAfterRead: false });
+  await socket.handlers.message({ data: JSON.stringify({ type: "burn" }) });
+  await socket.handlers.close({ wasClean: true });
+  assert.equal(storage.data.get("meta").receiverTicketExpiresAt, 0);
+  const nextHash = hashTicket("next-recipient-ticket");
+  const response = await room.fetch(new Request("https://room.test/authorize", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ receiverTicketHash: nextHash }),
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(storage.data.get("meta").receiverTicketHash, nextHash);
+});
+
+test("legacy room metadata without reservation fields can issue a bounded fresh Ticket", async () => {
+  const storage = new FakeStorage();
+  const legacyTicket = "legacy-unbounded-ticket";
+  storage.data.set("meta", { expiresAt: Date.now() + 60_000, burnAfterRead: false, receiverTicketHash: hashTicket(legacyTicket) });
+  const room = new workerModule.TransferRoom({ storage }, {});
+  const nextHash = hashTicket("fresh-compatible-ticket");
+  const response = await room.fetch(new Request("https://room.test/authorize", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ receiverTicketHash: nextHash }),
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(storage.data.get("meta").receiverTicketHash, nextHash);
+  assert.ok(storage.data.get("meta").receiverTicketExpiresAt > Date.now());
+  const staleSocket = await openPendingSocket(room, "receiver");
+  await staleSocket.handlers.message({ data: JSON.stringify({ type: "auth", ticket: legacyTicket }) });
+  assert.equal(staleSocket.closeCode, 1008);
+});
+
+test("consumed receiver Ticket cannot be replayed after a clean reusable-room transfer", async () => {
+  const { room, storage, socket, ticket } = await openRoomForRole({ burnAfterRead: false });
+  await socket.handlers.message({ data: JSON.stringify({ type: "burn" }) });
+  await socket.handlers.close({ wasClean: true });
+  const replay = await openPendingSocket(room, "receiver");
+  await replay.handlers.message({ data: JSON.stringify({ type: "auth", ticket }) });
+  assert.equal(replay.closeCode, 1008);
+  assert.equal(room.sessions.has("receiver"), false);
+  assert.ok(storage.data.has("meta"), "failed replay does not destroy the reusable room");
+});
+
+test("unauthenticated WebSockets time out without consuming tickets or clearing rooms", async () => {
+  const storage = new FakeStorage();
+  const ticket = "ticket-survives-auth-timeout";
+  storage.data.set("meta", { expiresAt: Date.now() + 60_000, senderTicketHash: hashTicket(ticket) });
+  const room = new workerModule.TransferRoom({ storage }, {});
+  room.authTimeoutMs = 20;
+  const socket = await openPendingSocket(room, "sender");
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  await room.serial;
+  assert.equal(socket.closeCode, 1008);
+  assert.equal(room.pendingAuth.size, 0);
+  assert.equal(room.sessions.size, 0);
+  assert.equal(storage.data.get("meta").senderTicketHash, hashTicket(ticket));
+});
+
+test("pending WebSocket count is capped without replacing an authorized role", async () => {
+  const storage = new FakeStorage();
+  storage.data.set("meta", { expiresAt: Date.now() + 60_000, senderTicketHash: hashTicket("sender-token") });
+  const room = new workerModule.TransferRoom({ storage }, {});
+  room.authTimeoutMs = 10_000;
+  const pending = [];
+  for (let i = 0; i < 4; i += 1) pending.push(await openPendingSocket(room, "receiver"));
+  const rejected = await room.fetch(new Request("https://room.test/ws?role=receiver"));
+  assert.equal(rejected.status, 429);
+  assert.equal(room.pendingAuth.size, 4);
+  for (const socket of pending) room.rejectPendingAuth(socket);
+  assert.equal(room.sessions.size, 0);
+  assert.equal(storage.data.has("meta"), true);
 });
 
 test("burned and expired rooms reject another receiver", async () => {
@@ -154,7 +378,7 @@ test("burned and expired rooms reject another receiver", async () => {
   const burnedRoom = new workerModule.TransferRoom({ storage: burned.storage }, {});
   const denied = await burnedRoom.fetch(new Request("https://room.test/authorize", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ receiverTicket: "cannot-reuse" }),
+    body: JSON.stringify({ receiverTicketHash: hashTicket("cannot-reuse") }),
   }));
   assert.equal(denied.status, 409);
 
@@ -163,7 +387,7 @@ test("burned and expired rooms reject another receiver", async () => {
   const expiredRoom = new workerModule.TransferRoom({ storage: expiredStorage }, {});
   const expired = await expiredRoom.fetch(new Request("https://room.test/authorize", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ receiverTicket: "expired" }),
+    body: JSON.stringify({ receiverTicketHash: hashTicket("expired") }),
   }));
   assert.equal(expired.status, 409);
 });
@@ -305,6 +529,16 @@ test("PIN-protected no-burn room issues fresh tickets for a second receiver", as
   }), env);
   assert.equal(createResponse.status, 201);
   const { code } = await createResponse.json();
+  const initialMeta = roomStorage.data.get("meta");
+  assert.match(initialMeta.senderTicketHash, /^[a-f0-9]{64}$/);
+  assert.equal("senderTicket" in initialMeta, false, "room storage keeps no raw sender ticket");
+
+  const wrongPinResponse = await workerModule.default.fetch(new Request("https://local.test/api/check", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code, pin: "wrong-pin" }),
+  }), env);
+  assert.equal(wrongPinResponse.status, 403, "wrong PIN is rejected before a receiver Ticket is issued");
+  assert.equal(roomStorage.data.get("meta").receiverTicketHash, "");
 
   async function joinUsingPin() {
     const response = await workerModule.default.fetch(new Request("https://local.test/api/check", {
@@ -313,12 +547,12 @@ test("PIN-protected no-burn room issues fresh tickets for a second receiver", as
     }), env);
     assert.equal(response.status, 200);
     const ticket = (await response.json()).receiverTicket;
-    try {
-      await transferRoom.fetch(new Request(`https://room.test/ws?role=receiver&ticket=${ticket}`));
-    } catch (error) {
-      assert.match(String(error), /status/i);
-    }
-    return lastSocketPair[1];
+    assert.match(roomStorage.data.get("meta").receiverTicketHash, /^[a-f0-9]{64}$/);
+    const pendingSocket = await openPendingSocket(transferRoom, "receiver");
+    assert.equal(new URL("https://room.test/ws?role=receiver").searchParams.has("ticket"), false);
+    await pendingSocket.handlers.message({ data: JSON.stringify({ type: "auth", ticket }) });
+    assert.equal("receiverTicket" in roomStorage.data.get("meta"), false, "room storage keeps no raw receiver ticket");
+    return pendingSocket;
   }
 
   let previousSocket = await joinUsingPin();

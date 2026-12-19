@@ -44,11 +44,11 @@ File selection and drag-and-drop use the same limits. The receiver also checks t
 ## 5. Privacy & Security
 
 - The Worker handles pairing, room metadata, PIN verification, rate limiting, and WebRTC signaling. It does not store file or text payloads in the normal transfer flow.
-- The Worker receives the client source IP and signaling data. Room metadata, including a PIN hash and salt when applicable, one-use tickets, and expiry information, is kept in Durable Object storage until room cleanup or expiry. Rate-limit counters are stored separately.
+- The Worker receives the client source IP and signaling data. Room metadata, including a PIN hash and salt when applicable, one-use Ticket hashes (SHA-256 only), and expiry information, is kept in Durable Object storage until room cleanup or expiry. Rate-limit counters are stored separately.
 - The PIN is an access check. It is sent to the Worker over HTTPS for verification and is not an end-to-end encryption key.
 - WebRTC DataChannel uses DTLS for transport encryption. Watnexis does not add independent application-layer end-to-end encryption or cryptographic identity verification between participants.
 - With STUN direct connectivity, participants may be able to see each other’s public IP addresses. Cloudflare and Google STUN are configured. TURN is an optional relay; it may be unavailable, and Watnexis does not force relay-only connections.
-- Recent transfer entries are held in the page’s memory and include details such as the room code, file label or count, size, status, and time. They are cleared when the page is reloaded. The selected theme is stored in `localStorage`.
+- Recent transfer entries are held in the page’s memory and include details such as the room code, file label or count, size, status, and time. They are cleared when the page is reloaded.
 - The Service Worker caches the app shell and successful GET responses. A page opened with a pairing code in its URL may therefore leave that URL in browser Cache Storage. Browser cache behavior and retention are controlled partly by the browser.
 - Application cleanup does not establish how long Cloudflare platform logs, backups, or recovery data are retained. Watnexis cannot guarantee zero retention or anonymity.
 
@@ -161,11 +161,11 @@ Watnexis 讓你透過六位數代碼或 QR Code，在裝置間傳送檔案、文
 ## 5. 隱私與安全
 
 - Worker 處理配對、房間 metadata、密碼驗證、限流及 WebRTC 信令；正常傳輸流程不會將檔案或文字內容送入 Worker 儲存。
-- Worker 會收到來源 IP 與信令資料。房間 metadata 會暫存在 Durable Object，包括需要時的 PIN hash/salt、一次性 tickets 及到期時間，直到清理或到期；限流計數另行保存。
+- Worker 會收到來源 IP 與信令資料。房間 metadata 會暫存在 Durable Object，包括需要時的 PIN hash/salt、一次性 Ticket 的 SHA-256 雜湊及到期時間，直到清理或到期；限流計數另行保存。
 - PIN 是存取驗證。它會透過 HTTPS 傳給 Worker 驗證，不是端對端加密金鑰。
 - WebRTC DataChannel 使用 DTLS 傳輸加密。Watnexis 沒有額外的應用層端對端加密，也沒有配對雙方的密碼學身分驗證。
 - 使用 STUN 直連時，通訊雙方可能看到彼此的公開 IP。設定中包含 Cloudflare 與 Google STUN。TURN 是選配中繼，可能無法使用；Watnexis 不會強制所有連線只走中繼。
-- 最近傳輸紀錄暫存在目前分頁記憶體，包含配對碼、檔案名稱或數量、大小、狀態及時間等資料；重新載入頁面後清空。主題設定會存入 `localStorage`。
+- 最近傳輸紀錄暫存在目前分頁記憶體，包含配對碼、檔案名稱或數量、大小、狀態及時間等資料；重新載入頁面後清空。
 - Service Worker 會快取應用程式資源及成功的 GET 回應。若開啟網址中含有配對碼的頁面，該網址可能留在瀏覽器 Cache Storage。瀏覽器也會影響快取行為及保存時間。
 - 應用程式清理流程無法確認 Cloudflare 平台日誌、備份或復原資料的保存期限。Watnexis 不保證零留存或匿名。
 
