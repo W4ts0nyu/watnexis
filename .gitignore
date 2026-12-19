@@ -1,0 +1,17 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env
+.DS_Store
+Thumbs.db
+dist/
+*.log
+migration-archive/
+Watnexis-post-migration-backup/
+*.sqlite
+*.sqlite-*
+*.db
+wrangler.toml.backup
+.env.*
+.dev.vars.*
+worker-configuration.d.ts

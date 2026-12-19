@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Watnexis — 跨裝置檔案傳輸</title>
+  <meta name="description" content="Watnexis 是免費的跨裝置檔案與文字傳輸工具，無需註冊帳號，只需輸入六位數配對碼，即可透過手機或電腦快速傳送檔案與文字。" />
+
+  <link rel="canonical" href="https://watnexis.watsonyu.workers.dev/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Watnexis" />
+  <meta property="og:title" content="Watnexis｜免費跨裝置檔案傳輸" />
+  <meta property="og:description" content="免註冊、免登入，透過六位數配對碼，快速在手機與電腦之間傳送檔案及文字。" />
+  <meta property="og:url" content="https://watnexis.watsonyu.workers.dev/" />
+  <meta property="og:image" content="https://watnexis.watsonyu.workers.dev/icons/watnexis-logo.png" />
+
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Watnexis｜免費跨裝置檔案傳輸" />
+<meta name="twitter:description" content="免註冊、免登入，快速在手機與電腦之間傳送檔案及文字。" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./app.css" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Watnexis",
+      "alternateName": "Watnexis",
+      "url": "https://watnexis.watsonyu.workers.dev/"
+    }
+  </script>
+  <script src="./vendor/qrcode.js"></script>
+  <style>
+    body { font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .otp-input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+      transform: translateY(-1px);
+    }
+    .drop-active {
+      border-color: #2563eb !important;
+      background-color: rgba(37, 99, 235, 0.08) !important;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlideUp 0.24s ease-out forwards; }
+    #qr-container svg {
+      width: 132px;
+      height: 132px;
+      display: block;
+      margin: 0 auto;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200 selection:bg-blue-100 selection:text-blue-900">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center">
+          <img src="./icons/watnexis-logo.png" alt="Watnexis" class="h-10 w-10 object-contain rounded-xl" />
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight truncate">Watnexis</h1>
+            <span class="hidden sm:inline-flex rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">WebRTC 點對點</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-install-pwa" type="button" class="hidden rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 px-2.5 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 transition">安裝 App</button>
+
+        <nav class="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-medium" aria-label="功能切換">
+          <button id="tab-send" type="button" class="rounded-lg px-3 py-1.5 transition">傳送</button>
+          <button id="tab-recv" type="button" class="rounded-lg px-3 py-1.5 transition">接收</button>
+        </nav>
+
+        <button id="btn-theme" type="button" aria-label="切換深淺色主題" class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg id="icon-moon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg id="icon-sun" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-xl px-4 py-6 sm:px-6 space-y-5">
+    <aside role="note" aria-label="隱私提醒" class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+      <p class="font-semibold">⚠️ 隱私提醒</p>
+      <p class="mt-1">傳輸過程中，雙方可能看到彼此的公開 IP 位址。</p>
+      <p class="mt-1">請確認你信任對方，再開始傳輸，避免分享敏感資料。</p>
+    </aside>
+    <!-- Deployment reminder banner -->
+    <div id="api-warning" class="hidden rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/50 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-300">
+      尚未設定你的 Cloudflare Worker 網址：請開啟 <code class="font-mono font-semibold">public/app.js</code>，將第 2 行 <code class="font-mono font-semibold">SIGNALING_BASE</code> 換成你部署後取得的 <code class="font-mono">workers.dev</code> 網址。
+    </div>
+
+    <!-- ================= SENDER ================= -->
+    <section id="panel-send" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-3.5 bg-slate-50/70 dark:bg-slate-900">
+        <h2 class="text-sm font-semibold">傳送端</h2>
+        <span id="sender-badge" class="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">準備就緒</span>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div id="sender-setup" class="space-y-4">
+          <div class="grid grid-cols-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-medium">
+            <button id="send-type-file" type="button" class="rounded-lg py-2 transition">傳送檔案</button>
+            <button id="send-type-text" type="button" class="rounded-lg py-2 transition">傳送文字／連結</button>
+          </div>
+
+          <div id="sender-file-area" class="space-y-3">
+            <div id="drop-zone" class="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 px-4 py-8 text-center transition cursor-pointer hover:border-blue-400">
+              <input id="file-input" type="file" multiple class="sr-only" />
+              <div class="mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-100 dark:border-slate-700">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <p class="text-sm font-medium">點擊選取或拖放檔案</p>
+              <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">支援多檔同時直傳，不經過伺服器儲存</p>
+            </div>
+            <p class="px-1 text-xs leading-5 text-slate-500 dark:text-slate-400">單一檔案最大 100 MiB · 單次傳輸總容量最大 200 MiB · 最多選擇 20 個檔案</p>
+
+            <div id="file-list-wrap" class="hidden space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-slate-700 dark:text-slate-300">待傳清單（<span id="file-count">0</span> 檔 · <span id="file-total-size" class="tabular-nums">0 B</span>）</span>
+                <button id="btn-clear-files" type="button" class="text-slate-500 hover:text-red-500 transition">全部清除</button>
+              </div>
+              <ul id="file-list" class="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 max-h-36 overflow-y-auto"></ul>
+            </div>
+          </div>
+
+          <div id="sender-text-area" class="hidden space-y-2">
+            <textarea id="text-input" rows="5" placeholder="貼上要傳給另一台裝置的文字、筆記或網址…" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 p-3.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none"></textarea>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>接收端可直接一鍵複製文字</span>
+              <span id="text-char-count" class="tabular-nums">0 字</span>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3.5 space-y-3 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium text-slate-700 dark:text-slate-300">代碼效期</span>
+              <select id="ttl-select" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-medium focus:border-blue-500 focus:outline-none">
+                <option value="300">5 分鐘</option>
+                <option value="600" selected>10 分鐘</option>
+                <option value="1800">30 分鐘</option>
+              </select>
+            </div>
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <span class="font-medium text-slate-700 dark:text-slate-300">取後即焚（領取後立即銷毀代碼）</span>
+              <input id="burn-toggle" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            </label>
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+              <span class="font-medium text-slate-700 dark:text-slate-300">提取密碼（選填）</span>
+              <input id="pin-input" type="password" minlength="4" maxlength="12" placeholder="留空表示免密碼" class="w-36 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs text-right focus:border-blue-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <button id="btn-create-code" type="button" disabled class="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed transition">
+            產生 6 位數取件代碼
+          </button>
+        </div>
+
+        <div id="sender-active" class="hidden space-y-4 animate-in">
+          <div class="rounded-2xl border border-blue-100 dark:border-blue-900/60 bg-gradient-to-br from-blue-50 via-white to-indigo-50/40 dark:from-blue-950/50 dark:via-slate-900 dark:to-slate-900 p-4 text-center space-y-3">
+            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span id="sender-meta-pill" class="rounded-full bg-white dark:bg-slate-800 px-2.5 py-0.5 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium">免密碼</span>
+              <span class="font-mono tabular-nums">剩餘 <strong id="sender-countdown" class="text-blue-700 dark:text-blue-400">10:00</strong></span>
+            </div>
+
+            <div id="sender-code-digits" class="flex items-center justify-center gap-1.5 sm:gap-2"></div>
+
+            <div class="pt-1">
+              <div id="qr-container" class="inline-block rounded-2xl bg-white p-2.5 border border-slate-200 shadow-sm"></div>
+              <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">手機掃碼即可自動填入代碼</p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button id="btn-copy-code" type="button" class="rounded-lg bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition">複製代碼</button>
+              <button id="btn-copy-link" type="button" class="rounded-lg bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-950 transition">複製直達連結</button>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p id="active-summary" class="text-sm font-semibold truncate"></p>
+                <p id="active-sub" class="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5"></p>
+              </div>
+              <span id="send-pct" class="font-mono text-sm font-semibold text-blue-600 dark:text-blue-400 tabular-nums">0%</span>
+            </div>
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              <div id="send-bar" class="h-full w-0 rounded-full bg-blue-600 transition-all duration-150"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+              <span id="send-status">等待接收端輸入代碼…</span>
+              <span id="send-speed">—</span>
+            </div>
+          </div>
+
+          <div class="flex gap-2.5">
+            <button id="btn-sender-cancel" type="button" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">取消並釋放代碼</button>
+            <button id="btn-sender-new" type="button" class="hidden flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 transition">傳送新內容</button>
+          </div>
+
+          <p class="text-center text-[11px] text-slate-400">傳送大檔案時請保持此分頁與螢幕開啟。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= RECEIVER ================= -->
+    <section id="panel-recv" class="hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-3.5 bg-slate-50/70 dark:bg-slate-900">
+        <h2 class="text-sm font-semibold">接收端</h2>
+        <span id="recv-badge" class="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">輸入代碼</span>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <div id="recv-entry" class="space-y-5">
+          <div class="text-center pt-2">
+            <h3 class="text-base font-semibold">輸入 6 位數取件代碼</h3>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">支援連續輸入、退格與一鍵貼上</p>
+          </div>
+
+          <div class="flex items-center justify-center gap-2 sm:gap-2.5">
+            <input type="text" inputmode="numeric" maxlength="1" data-idx="0" aria-label="第 1 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
+            <input type="text" inputmode="numeric" maxlength="1" data-idx="1" aria-label="第 2 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
+            <input type="text" inputmode="numeric" maxlength="1" data-idx="2" aria-label="第 3 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
+            <span class="text-slate-300 dark:text-slate-600 font-bold text-lg select-none">-</span>
+            <input type="text" inputmode="numeric" maxlength="1" data-idx="3" aria-label="第 4 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
+            <input type="text" inputmode="numeric" maxlength="1" data-idx="4" aria-label="第 5 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
+            <input type="text" inputmode="numeric" maxlength="1" data-idx="5" aria-label="第 6 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
+          </div>
+
+          <div id="recv-pin-wrap" class="hidden space-y-1.5">
+            <label for="recv-pin-input" class="block text-xs font-medium text-slate-700 dark:text-slate-300">此傳輸已設定提取密碼：</label>
+            <input id="recv-pin-input" type="password" maxlength="12" placeholder="請輸入提取密碼" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
+          </div>
+
+          <div id="recv-error" class="hidden rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 text-center"></div>
+
+          <button id="btn-recv-connect" type="button" class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed transition">
+            驗證代碼並接收
+          </button>
+
+          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 px-1">
+            <span>剩餘嘗試次數：<strong id="attempts-left" class="font-mono text-slate-700 dark:text-slate-200">5</strong> / 5</span>
+            <button id="btn-clear-otp" type="button" class="hover:text-slate-800 dark:hover:text-slate-200 transition">清空輸入</button>
+          </div>
+        </div>
+
+        <div id="recv-active" class="hidden space-y-4 animate-in">
+          <div class="rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/30 p-4 space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-emerald-800 dark:text-emerald-300">已連線代碼 <span id="recv-code-label" class="font-mono font-bold"></span></span>
+              <span id="recv-type-badge" class="rounded-full bg-white dark:bg-slate-800 px-2 py-0.5 text-[11px] border border-emerald-200 dark:border-emerald-800 text-slate-700 dark:text-slate-300"></span>
+            </div>
+
+            <ul id="recv-files-list" class="hidden divide-y divide-emerald-100 dark:divide-emerald-900/50 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/60 max-h-40 overflow-y-auto"></ul>
+
+            <div id="recv-text-box" class="hidden space-y-2">
+              <pre id="recv-text-content" class="whitespace-pre-wrap break-words rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/60 p-3 text-xs font-sans text-slate-800 dark:text-slate-200 max-h-44 overflow-y-auto"></pre>
+              <button id="btn-copy-recv-text" type="button" class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition">一鍵複製全部文字</button>
+            </div>
+          </div>
+
+          <div id="recv-progress-card" class="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span id="recv-status" class="font-medium text-slate-700 dark:text-slate-300">建立點對點連線中…</span>
+              <span id="recv-pct" class="font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">0%</span>
+            </div>
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              <div id="recv-bar" class="h-full w-0 rounded-full bg-emerald-500 transition-all duration-150"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+              <span id="recv-bytes">—</span>
+              <span id="recv-speed">—</span>
+            </div>
+          </div>
+
+          <div class="flex gap-2.5">
+            <button id="btn-recv-reset" type="button" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition">返回</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Local History -->
+    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">最近傳輸紀錄</h3>
+        <span id="history-count" class="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 tabular-nums">0 筆</span>
+      </div>
+      <div id="history-empty" class="py-6 text-center text-xs text-slate-400 dark:text-slate-500">尚未有傳輸紀錄</div>
+      <ul id="history-list" class="hidden divide-y divide-slate-100 dark:divide-slate-800 max-h-44 overflow-y-auto"></ul>
+        </section>
+
+    <!-- About Watnexis -->
+    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm space-y-2">
+      <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-200">關於 Watnexis</h2>
+      <p class="text-xs leading-6 text-slate-600 dark:text-slate-400">
+        Watnexis 是一款免費的跨裝置檔案與文字傳輸工具。使用者不需要註冊或登入，只要透過六位數配對碼，就能在手機與電腦之間傳送檔案、文字及連結。傳輸採用 WebRTC 點對點連線，讓資料直接在裝置之間傳送，不經過伺服器儲存。
+      </p>
+    </section>
+  </main>
+
+  <div id="toast-box" class="pointer-events-none fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-2"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

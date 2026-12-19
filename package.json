@@ -1,0 +1,34 @@
+{
+  "name": "watnexis",
+  "version": "1.3.0",
+  "description": "Watnexis — 開源跨裝置檔案與文字傳輸工具（WebRTC P2P）",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "npm run build:css && wrangler dev --config wrangler-final.toml",
+    "deploy:worker": "npm run build:css && wrangler deploy --config wrangler-final.toml",
+    "deploy": "npm run deploy:worker",
+    "android:add": "npx cap add android",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android",
+    "check": "node --check public/app.js && node --check worker/index.js",
+    "test": "npm run check",
+    "build:css": "tailwindcss -c tailwind.config.cjs -i ./src/tailwind.css -o ./public/app.css --minify"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "qrcode-generator": "1.4.4",
+    "sharp": "^0.35.6",
+    "tailwindcss": "3.4.17",
+    "wrangler": "^4.175.0"
+  },
+  "allowScripts": {
+    "sharp@0.33.5": true,
+    "esbuild@0.28.2": true,
+    "workerd@1.20261210.1": true
+  }
+}

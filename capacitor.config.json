@@ -1,0 +1,8 @@
+{
+  "appId": "app.quickpass6.transfer",
+  "appName": "Watnexis",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https"
+  }
+}

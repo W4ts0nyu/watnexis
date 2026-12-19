@@ -1,0 +1,21 @@
+name = "watnexis"
+main = "worker/index.js"
+compatibility_date = "2026-07-01"
+
+[durable_objects]
+bindings = [
+  { name = "ROOMS", class_name = "TransferRoom" },
+  { name = "RATE_LIMITER", class_name = "RateLimiter" }
+]
+
+[exports.TransferRoom]
+type = "durable-object"
+storage = "sqlite"
+
+[exports.RateLimiter]
+type = "durable-object"
+storage = "sqlite"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"

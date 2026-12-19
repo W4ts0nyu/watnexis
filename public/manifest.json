@@ -1,0 +1,25 @@
+{
+  "name": "Watnexis — 跨裝置檔案傳輸",
+  "short_name": "Watnexis",
+  "description": "使用六位數代碼與 WebRTC 進行跨裝置檔案及文字傳輸，免帳號、點對點傳送。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
