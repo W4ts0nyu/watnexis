@@ -52,20 +52,6 @@ if (SIGNALING_BASE.includes("<你的帳號>")) {
   $("api-warning").classList.remove("hidden");
 }
 
-// ---------- Theme ----------
-function applyTheme(dark) {
-  document.documentElement.classList.toggle("dark", dark);
-  $("icon-moon").classList.toggle("hidden", dark);
-  $("icon-sun").classList.toggle("hidden", !dark);
-  try { localStorage.setItem("watnexis-theme", dark ? "dark" : "light"); } catch {}
-}
-try {
-  if (localStorage.getItem("watnexis-theme") === "dark") applyTheme(true);
-} catch {}
-$("btn-theme").addEventListener("click", () => {
-  applyTheme(!document.documentElement.classList.contains("dark"));
-});
-
 // ---------- Helpers ----------
 function wsUrl(code, role, ticket) {
   const base = SIGNALING_BASE.replace(/^http/, "ws");
@@ -167,7 +153,7 @@ function escapeHtml(s) {
 
 function toast(msg, tone = "dark") {
   const colors = {
-    dark: "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900",
+    dark: "bg-slate-800 text-slate-100",
     success: "bg-emerald-600 text-white",
     error: "bg-red-600 text-white",
     info: "bg-blue-600 text-white",
@@ -209,11 +195,11 @@ function fallbackCopy(text, label) {
 
 function setBadge(id, text, style = "slate") {
   const map = {
-    slate: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300",
-    blue: "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300",
-    green: "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300",
-    amber: "bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300",
-    red: "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300",
+    slate: "bg-slate-800 text-slate-300",
+    blue: "bg-blue-950 text-blue-300",
+    green: "bg-emerald-950 text-emerald-300",
+    amber: "bg-amber-950 text-amber-300",
+    red: "bg-red-950 text-red-300",
   };
   const el = $(id);
   el.className = `rounded-full px-2.5 py-0.5 text-[11px] font-medium ${map[style] || map.slate}`;
@@ -249,13 +235,13 @@ function addHistory(role, code, label, size, status) {
   $("history-list").innerHTML = state.history.map((h) => `
     <li class="flex items-center justify-between gap-3 px-5 py-2.5 text-xs">
       <div class="min-w-0 flex items-center gap-2.5">
-        <span class="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono font-bold">${h.code}</span>
+        <span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono font-bold">${h.code}</span>
         <div class="min-w-0">
           <p class="font-medium truncate">${escapeHtml(h.label)}</p>
           <p class="text-[11px] text-slate-400 tabular-nums">${h.role} · ${formatBytes(h.size)} · ${h.time}</p>
         </div>
       </div>
-      <span class="shrink-0 text-[11px] font-medium ${h.status === "已完成" ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"}">${h.status}</span>
+      <span class="shrink-0 text-[11px] font-medium ${h.status ==="已完成" ? "text-emerald-400" : "text-slate-400"}">${h.status}</span>
     </li>
   `).join("");
 }
@@ -275,8 +261,8 @@ function switchTab(tab) {
   const isSend = tab === "send";
   $("panel-send").classList.toggle("hidden", !isSend);
   $("panel-recv").classList.toggle("hidden", isSend);
-  $("tab-send").className = `rounded-lg px-3 py-1.5 transition ${isSend ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm" : "text-slate-500 dark:text-slate-400"}`;
-  $("tab-recv").className = `rounded-lg px-3 py-1.5 transition ${!isSend ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm" : "text-slate-500 dark:text-slate-400"}`;
+  $("tab-send").className = `rounded-lg px-3 py-1.5 transition ${isSend ? "bg-slate-700 text-white shadow-sm" : "text-slate-400"}`;
+  $("tab-recv").className = `rounded-lg px-3 py-1.5 transition ${!isSend ? "bg-slate-700 text-white shadow-sm" : "text-slate-400"}`;
 }
 $("tab-send").addEventListener("click", () => switchTab("send"));
 $("tab-recv").addEventListener("click", () => switchTab("recv"));
@@ -293,8 +279,8 @@ function renderSendType() {
   const isFile = state.sendType === "file";
   $("sender-file-area").classList.toggle("hidden", !isFile);
   $("sender-text-area").classList.toggle("hidden", isFile);
-  $("send-type-file").className = `rounded-lg py-2 transition ${isFile ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm" : "text-slate-500 dark:text-slate-400"}`;
-  $("send-type-text").className = `rounded-lg py-2 transition ${!isFile ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm" : "text-slate-500 dark:text-slate-400"}`;
+  $("send-type-file").className = `rounded-lg py-2 transition ${isFile ? "bg-slate-700 text-white shadow-sm" : "text-slate-400"}`;
+  $("send-type-text").className = `rounded-lg py-2 transition ${!isFile ? "bg-slate-700 text-white shadow-sm" : "text-slate-400"}`;
   updateCreateBtn();
 }
 
@@ -371,8 +357,8 @@ $("btn-clear-files").addEventListener("click", () => { state.files = []; renderF
 
 function renderCodeDigits(code) {
   $("sender-code-digits").innerHTML = code.split("").map((d, i) => `
-    <span class="flex h-12 w-9 sm:h-14 sm:w-11 items-center justify-center rounded-xl border border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-900 font-mono text-xl sm:text-2xl font-bold text-blue-700 dark:text-blue-400 shadow-sm tabular-nums">${d}</span>
-    ${i === 2 ? '<span class="text-blue-300 dark:text-blue-700 font-bold select-none">-</span>' : ""}
+    <span class="flex h-12 w-9 sm:h-14 sm:w-11 items-center justify-center rounded-xl border border-blue-800 bg-slate-900 font-mono text-xl sm:text-2xl font-bold text-blue-400 shadow-sm tabular-nums">${d}</span>
+    ${i === 2 ? '<span class="text-blue-700 font-bold select-none">-</span>' : ""}
   `).join("");
 }
 
@@ -1159,7 +1145,7 @@ async function startReceive() {
             $("recv-files-list").innerHTML = msg.files.map((file, index) =>
               '<li id="rx-file-' + index + '" class="flex items-center justify-between gap-2 px-3.5 py-2 text-xs">' +
               '<span class="font-medium truncate">' + escapeHtml(file.name) + '</span>' +
-              '<span class="shrink-0 text-slate-500 tabular-nums">' + formatBytes(file.size) + '</span></li>'
+              '<span class="shrink-0 text-slate-400 tabular-nums">' + formatBytes(file.size) + '</span></li>'
             ).join("");
             setBadge("recv-badge", "接收中", "blue");
             return;
@@ -1209,7 +1195,7 @@ async function startReceive() {
             if (row) {
               const btn = document.createElement("button");
               btn.type = "button";
-              btn.className = "shrink-0 rounded bg-blue-50 dark:bg-blue-950 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:text-blue-300";
+              btn.className = "shrink-0 rounded bg-blue-950 px-2 py-0.5 text-[11px] font-medium text-blue-300";
               btn.textContent = "下載";
               btn.addEventListener("click", () => {
                 const link = document.createElement("a");
@@ -1301,6 +1287,43 @@ $("btn-recv-reset").addEventListener("click", () => {
   setBadge("recv-badge", "輸入代碼", "slate");
 });
 
+// ---------- FAQ dialog ----------
+const faqDialog = $("faq-modal");
+const faqOpenButton = $("btn-open-faq");
+const faqCloseButton = $("btn-close-faq");
+let faqReturnFocus = null;
+
+faqOpenButton.addEventListener("click", () => {
+  faqReturnFocus = document.activeElement;
+  if (typeof faqDialog.showModal === "function") {
+    faqDialog.showModal();
+  } else {
+    faqDialog.setAttribute("open", "");
+    faqDialog.setAttribute("aria-modal", "true");
+    faqCloseButton.focus();
+  }
+});
+
+faqCloseButton.addEventListener("click", () => {
+  if (typeof faqDialog.close === "function") {
+    faqDialog.close();
+  } else {
+    faqDialog.removeAttribute("open");
+    faqDialog.removeAttribute("aria-modal");
+    faqReturnFocus?.focus();
+  }
+});
+
+faqDialog.addEventListener("click", (event) => {
+  if (event.target === faqDialog) faqDialog.close();
+});
+
+faqDialog.addEventListener("close", () => {
+  if (faqReturnFocus instanceof HTMLElement && faqReturnFocus.isConnected) {
+    faqReturnFocus.focus();
+  }
+  faqReturnFocus = null;
+});
 // ---------- Auto-fill from ?code=123456 ----------
 const urlCode = new URLSearchParams(location.search).get("code");
 if (urlCode && /^\d{6}$/.test(urlCode)) {

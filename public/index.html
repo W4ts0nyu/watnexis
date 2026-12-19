@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="dark">
 <head>
   <meta charset="UTF-8" />
+  <meta name="color-scheme" content="dark" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Watnexis — 跨裝置檔案傳輸</title>
   <meta name="description" content="Watnexis 是免費的跨裝置檔案與文字傳輸工具，無需註冊帳號，只需輸入六位數配對碼，即可透過手機或電腦快速傳送檔案與文字。" />
@@ -18,7 +19,7 @@
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Watnexis｜免費跨裝置檔案傳輸" />
 <meta name="twitter:description" content="免註冊、免登入，快速在手機與電腦之間傳送檔案及文字。" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#020617" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -34,6 +35,7 @@
   </script>
   <script src="./vendor/qrcode.js"></script>
   <style>
+    :root { color-scheme: dark; }
     body { font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .otp-input:focus {
@@ -58,11 +60,48 @@
       margin: 0 auto;
       border-radius: 10px;
     }
-  </style>
+    .faq-open-button { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; border: 1px solid #334155; border-radius: .8rem; padding: .65rem 1rem; color: #cbd5e1; background: rgba(30,41,59,.72); font-size: .875rem; font-weight: 600; transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease; }
+    .faq-open-button:hover { color: #fff; border-color: #6366f1; background: rgba(49,46,129,.42); transform: translateY(-1px); }
+    .faq-open-button:focus-visible, .faq-close-button:focus-visible, .faq-item summary:focus-visible, .faq-contact-actions a:focus-visible { outline: 3px solid rgba(129,140,248,.75); outline-offset: 3px; }
+    .faq-open-button svg { width: 1.1rem; height: 1.1rem; color: #a5b4fc; }
+    .faq-modal { width: min(44rem, calc(100% - 1.25rem)); max-width: 44rem; max-height: min(90dvh, 56rem); margin: auto; padding: 0; overflow: hidden; flex-direction: column; color: #e2e8f0; background: #0f172a; border: 1px solid #334155; border-radius: 1.25rem; box-shadow: 0 24px 80px rgba(0,0,0,.48); }
+    .faq-modal[open] { display: flex; animation: faq-modal-in .18s ease-out both; }
+    .faq-modal::backdrop { background: rgba(2,6,23,.74); backdrop-filter: blur(3px); }
+    @keyframes faq-modal-in { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .faq-modal-header { display: flex; flex: 0 0 auto; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.2rem 1.25rem 1rem; border-bottom: 1px solid #1e293b; background: linear-gradient(110deg, rgba(30,58,138,.3), rgba(49,46,129,.17) 58%, transparent); }
+    .faq-eyebrow { margin-bottom: .25rem; color: #a5b4fc; font-size: .65rem; font-weight: 700; letter-spacing: .14em; }
+    .faq-modal-title { color: #f8fafc; font-size: 1.15rem; font-weight: 700; line-height: 1.5; }
+    .faq-modal-intro { margin-top: .2rem; color: #94a3b8; font-size: .78rem; line-height: 1.5; }
+    .faq-close-button { display: grid; flex: 0 0 auto; width: 2.25rem; height: 2.25rem; place-items: center; border: 1px solid #334155; border-radius: .7rem; color: #cbd5e1; background: rgba(30,41,59,.8); transition: background-color .15s ease, color .15s ease; }
+    .faq-close-button:hover { color: #fff; background: #334155; }
+    .faq-close-button svg { width: 1.1rem; height: 1.1rem; }
+    .faq-modal-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem 1.25rem 1.25rem; scrollbar-color: #475569 #0f172a; }
+    .faq-category + .faq-category { margin-top: 1.25rem; }
+    .faq-category-title { display: flex; align-items: center; gap: .55rem; margin-bottom: .55rem; color: #c7d2fe; font-size: .85rem; font-weight: 700; }
+    .faq-category-title span { display: inline-grid; width: 1.75rem; height: 1.5rem; place-items: center; border: 1px solid rgba(99,102,241,.4); border-radius: .5rem; color: #a5b4fc; background: rgba(49,46,129,.25); font-size: .65rem; letter-spacing: .04em; }
+    .faq-item { border: 1px solid #263449; border-radius: .75rem; background: rgba(15,23,42,.65); }
+    .faq-item + .faq-item { margin-top: .45rem; }
+    .faq-item summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-width: 0; padding: .78rem .9rem; color: #e2e8f0; cursor: pointer; font-size: .8rem; font-weight: 600; line-height: 1.5; list-style: none; }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary::after { content: "+"; flex: 0 0 auto; color: #a5b4fc; font-size: 1.1rem; font-weight: 400; transition: transform .16s ease; }
+    .faq-item[open] summary { color: #c7d2fe; }
+    .faq-item[open] summary::after { content: "−"; }
+    .faq-answer { padding: 0 .9rem .85rem; color: #aebccd; font-size: .77rem; line-height: 1.75; overflow-wrap: anywhere; animation: faq-answer-in .16s ease-out both; }
+    .faq-answer p + p, .faq-answer ul + p, .faq-answer p + ul { margin-top: .5rem; }
+    .faq-answer ul { padding-left: 1.2rem; list-style: disc; }
+    .faq-contact { margin-top: 1.35rem; padding: 1rem; border: 1px solid rgba(99,102,241,.38); border-radius: .9rem; background: linear-gradient(135deg, rgba(30,58,138,.24), rgba(49,46,129,.17)); }
+    .faq-contact h3 { color: #f1f5f9; font-size: .9rem; font-weight: 700; }
+    .faq-contact p { margin-top: .35rem; color: #aebccd; font-size: .76rem; line-height: 1.65; }
+    .faq-contact-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+    .faq-contact-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.35rem; max-width: 100%; border: 1px solid #4f46e5; border-radius: .65rem; padding: .5rem .75rem; color: #eef2ff; background: rgba(67,56,202,.45); font-size: .73rem; font-weight: 600; text-align: center; overflow-wrap: anywhere; transition: background-color .15s ease; }
+    .faq-contact-actions a:hover { background: rgba(79,70,229,.72); }
+    @keyframes faq-answer-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 420px) { .faq-modal { width: calc(100% - .75rem); max-height: 92dvh; border-radius: 1rem; } .faq-modal-header { padding: 1rem .95rem .85rem; } .faq-modal-content { padding: .85rem .85rem 1rem; } .faq-item summary { padding: .72rem .72rem; } .faq-answer { padding: 0 .72rem .75rem; } .faq-contact { padding: .85rem; } }
+    @media (prefers-reduced-motion: reduce) { .faq-modal[open], .faq-answer { animation: none; } .faq-open-button, .faq-item summary::after { transition: none; } }  </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200 selection:bg-blue-100 selection:text-blue-900">
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-blue-100 selection:text-blue-900">
   <!-- Header -->
-  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md">
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/85 backdrop-blur-md">
     <div class="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="flex h-10 w-10 shrink-0 items-center justify-center">
@@ -71,145 +110,140 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-base font-bold tracking-tight truncate">Watnexis</h1>
-            <span class="hidden sm:inline-flex rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">WebRTC 點對點</span>
+            <span class="hidden sm:inline-flex rounded-full bg-emerald-950/60 px-2 py-0.5 text-[11px] font-medium text-emerald-300 border border-emerald-800">WebRTC 點對點</span>
           </div>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button id="btn-install-pwa" type="button" class="hidden rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 px-2.5 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 transition">安裝 App</button>
+        <button id="btn-install-pwa" type="button" class="hidden rounded-lg bg-blue-950 border border-blue-800 px-2.5 py-1.5 text-xs font-semibold text-blue-300 hover:bg-blue-900/50 transition">安裝 App</button>
 
-        <nav class="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-medium" aria-label="功能切換">
+        <nav class="flex items-center rounded-xl bg-slate-800 p-1 text-xs font-medium" aria-label="功能切換">
           <button id="tab-send" type="button" class="rounded-lg px-3 py-1.5 transition">傳送</button>
           <button id="tab-recv" type="button" class="rounded-lg px-3 py-1.5 transition">接收</button>
         </nav>
-
-        <button id="btn-theme" type="button" aria-label="切換深淺色主題" class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
-          <svg id="icon-moon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-          <svg id="icon-sun" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-        </button>
       </div>
     </div>
   </header>
 
   <main class="mx-auto max-w-xl px-4 py-6 sm:px-6 space-y-5">
-    <aside role="note" aria-label="隱私提醒" class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+    <aside role="note" aria-label="隱私提醒" class="rounded-xl border px-4 py-3 text-sm border-amber-800 bg-amber-950/40 text-amber-100">
       <p class="font-semibold">⚠️ 隱私提醒</p>
       <p class="mt-1">傳輸過程中，雙方可能看到彼此的公開 IP 位址。</p>
       <p class="mt-1">請確認你信任對方，再開始傳輸，避免分享敏感資料。</p>
     </aside>
     <!-- Deployment reminder banner -->
-    <div id="api-warning" class="hidden rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/50 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-300">
+    <div id="api-warning" class="hidden rounded-xl border border-amber-900 bg-amber-950/50 px-4 py-2.5 text-xs text-amber-300">
       尚未設定你的 Cloudflare Worker 網址：請開啟 <code class="font-mono font-semibold">public/app.js</code>，將第 2 行 <code class="font-mono font-semibold">SIGNALING_BASE</code> 換成你部署後取得的 <code class="font-mono">workers.dev</code> 網址。
     </div>
 
     <!-- ================= SENDER ================= -->
-    <section id="panel-send" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-3.5 bg-slate-50/70 dark:bg-slate-900">
+    <section id="panel-send" class="rounded-2xl border border-slate-800 bg-slate-900 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-3.5 bg-slate-900">
         <h2 class="text-sm font-semibold">傳送端</h2>
-        <span id="sender-badge" class="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">準備就緒</span>
+        <span id="sender-badge" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">準備就緒</span>
       </div>
 
       <div class="p-5 space-y-4">
         <div id="sender-setup" class="space-y-4">
-          <div class="grid grid-cols-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-medium">
+          <div class="grid grid-cols-2 rounded-xl bg-slate-800 p-1 text-xs font-medium">
             <button id="send-type-file" type="button" class="rounded-lg py-2 transition">傳送檔案</button>
             <button id="send-type-text" type="button" class="rounded-lg py-2 transition">傳送文字／連結</button>
           </div>
 
           <div id="sender-file-area" class="space-y-3">
-            <div id="drop-zone" class="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 px-4 py-8 text-center transition cursor-pointer hover:border-blue-400">
+            <div id="drop-zone" class="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-700 bg-slate-800/40 px-4 py-8 text-center transition cursor-pointer hover:border-blue-400">
               <input id="file-input" type="file" multiple class="sr-only" />
-              <div class="mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-100 dark:border-slate-700">
+              <div class="mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-blue-400 shadow-sm border border-slate-700">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
                 </svg>
               </div>
               <p class="text-sm font-medium">點擊選取或拖放檔案</p>
-              <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">支援多檔同時直傳，不經過伺服器儲存</p>
+              <p class="mt-0.5 text-xs text-slate-400">支援多檔同時直傳，不經過伺服器儲存</p>
             </div>
-            <p class="px-1 text-xs leading-5 text-slate-500 dark:text-slate-400">單一檔案最大 100 MiB · 單次傳輸總容量最大 200 MiB · 最多選擇 20 個檔案</p>
+            <p class="px-1 text-xs leading-5 text-slate-400">單一檔案最大 100 MiB · 單次傳輸總容量最大 200 MiB · 最多選擇 20 個檔案</p>
 
             <div id="file-list-wrap" class="hidden space-y-2">
               <div class="flex items-center justify-between text-xs">
-                <span class="font-medium text-slate-700 dark:text-slate-300">待傳清單（<span id="file-count">0</span> 檔 · <span id="file-total-size" class="tabular-nums">0 B</span>）</span>
-                <button id="btn-clear-files" type="button" class="text-slate-500 hover:text-red-500 transition">全部清除</button>
+                <span class="font-medium text-slate-300">待傳清單（<span id="file-count">0</span> 檔 · <span id="file-total-size" class="tabular-nums">0 B</span>）</span>
+                <button id="btn-clear-files" type="button" class="text-slate-500 hover:text-red-300 transition">全部清除</button>
               </div>
-              <ul id="file-list" class="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 max-h-36 overflow-y-auto"></ul>
+              <ul id="file-list" class="divide-y divide-slate-800 rounded-xl border border-slate-700 max-h-36 overflow-y-auto"></ul>
             </div>
           </div>
 
           <div id="sender-text-area" class="hidden space-y-2">
-            <textarea id="text-input" rows="5" placeholder="貼上要傳給另一台裝置的文字、筆記或網址…" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 p-3.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none"></textarea>
-            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <textarea id="text-input" rows="5" placeholder="貼上要傳給另一台裝置的文字、筆記或網址…" class="w-full rounded-xl border border-slate-700 bg-slate-800/50 p-3.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none"></textarea>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
               <span>接收端可直接一鍵複製文字</span>
               <span id="text-char-count" class="tabular-nums">0 字</span>
             </div>
           </div>
 
-          <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3.5 space-y-3 text-xs">
+          <div class="rounded-xl border border-slate-800 bg-slate-800/40 p-3.5 space-y-3 text-xs">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-medium text-slate-700 dark:text-slate-300">代碼效期</span>
-              <select id="ttl-select" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-medium focus:border-blue-500 focus:outline-none">
+              <span class="font-medium text-slate-300">代碼效期</span>
+              <select id="ttl-select" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium focus:border-blue-500 focus:outline-none">
                 <option value="300">5 分鐘</option>
                 <option value="600" selected>10 分鐘</option>
                 <option value="1800">30 分鐘</option>
               </select>
             </div>
             <label class="flex items-center justify-between gap-2 cursor-pointer">
-              <span class="font-medium text-slate-700 dark:text-slate-300">取後即焚（領取後立即銷毀代碼）</span>
+              <span class="font-medium text-slate-300">取後即焚（領取後立即銷毀代碼）</span>
               <input id="burn-toggle" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
             </label>
-            <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
-              <span class="font-medium text-slate-700 dark:text-slate-300">提取密碼（選填）</span>
-              <input id="pin-input" type="password" minlength="4" maxlength="12" placeholder="留空表示免密碼" class="w-36 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs text-right focus:border-blue-500 focus:outline-none" />
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-700/60">
+              <span class="font-medium text-slate-300">提取密碼（選填）</span>
+              <input id="pin-input" type="password" minlength="4" maxlength="12" placeholder="留空表示免密碼" class="w-36 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-right focus:border-blue-500 focus:outline-none" />
             </div>
           </div>
 
-          <button id="btn-create-code" type="button" disabled class="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed transition">
+          <button id="btn-create-code" type="button" disabled class="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 disabled:bg-slate-800 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed transition">
             產生 6 位數取件代碼
           </button>
         </div>
 
         <div id="sender-active" class="hidden space-y-4 animate-in">
-          <div class="rounded-2xl border border-blue-100 dark:border-blue-900/60 bg-gradient-to-br from-blue-50 via-white to-indigo-50/40 dark:from-blue-950/50 dark:via-slate-900 dark:to-slate-900 p-4 text-center space-y-3">
-            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-              <span id="sender-meta-pill" class="rounded-full bg-white dark:bg-slate-800 px-2.5 py-0.5 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium">免密碼</span>
-              <span class="font-mono tabular-nums">剩餘 <strong id="sender-countdown" class="text-blue-700 dark:text-blue-400">10:00</strong></span>
+          <div class="rounded-2xl border border-blue-900/60 bg-gradient-to-br from-blue-950/50 via-slate-900 to-slate-900 p-4 text-center space-y-3">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span id="sender-meta-pill" class="rounded-full bg-slate-800 px-2.5 py-0.5 border border-slate-700 text-slate-300 font-medium">免密碼</span>
+              <span class="font-mono tabular-nums">剩餘 <strong id="sender-countdown" class="text-blue-400">10:00</strong></span>
             </div>
 
             <div id="sender-code-digits" class="flex items-center justify-center gap-1.5 sm:gap-2"></div>
 
             <div class="pt-1">
               <div id="qr-container" class="inline-block rounded-2xl bg-white p-2.5 border border-slate-200 shadow-sm"></div>
-              <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">手機掃碼即可自動填入代碼</p>
+              <p class="mt-1.5 text-[11px] text-slate-400">手機掃碼即可自動填入代碼</p>
             </div>
 
             <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-              <button id="btn-copy-code" type="button" class="rounded-lg bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition">複製代碼</button>
-              <button id="btn-copy-link" type="button" class="rounded-lg bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-950 transition">複製直達連結</button>
+              <button id="btn-copy-code" type="button" class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium border border-slate-700 hover:bg-slate-700 transition">複製代碼</button>
+              <button id="btn-copy-link" type="button" class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-blue-400 border border-blue-800 hover:bg-blue-950 transition">複製直達連結</button>
             </div>
           </div>
 
-          <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+          <div class="rounded-xl border border-slate-800 p-4 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <p id="active-summary" class="text-sm font-semibold truncate"></p>
-                <p id="active-sub" class="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5"></p>
+                <p id="active-sub" class="text-xs text-slate-400 tabular-nums mt-0.5"></p>
               </div>
-              <span id="send-pct" class="font-mono text-sm font-semibold text-blue-600 dark:text-blue-400 tabular-nums">0%</span>
+              <span id="send-pct" class="font-mono text-sm font-semibold text-blue-400 tabular-nums">0%</span>
             </div>
-            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
               <div id="send-bar" class="h-full w-0 rounded-full bg-blue-600 transition-all duration-150"></div>
             </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
               <span id="send-status">等待接收端輸入代碼…</span>
               <span id="send-speed">—</span>
             </div>
           </div>
 
           <div class="flex gap-2.5">
-            <button id="btn-sender-cancel" type="button" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">取消並釋放代碼</button>
+            <button id="btn-sender-cancel" type="button" class="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-red-950 hover:text-red-300 hover:border-red-800 transition">取消並釋放代碼</button>
             <button id="btn-sender-new" type="button" class="hidden flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 transition">傳送新內容</button>
           </div>
 
@@ -219,100 +253,155 @@
     </section>
 
     <!-- ================= RECEIVER ================= -->
-    <section id="panel-recv" class="hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-3.5 bg-slate-50/70 dark:bg-slate-900">
+    <section id="panel-recv" class="hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-3.5 bg-slate-900">
         <h2 class="text-sm font-semibold">接收端</h2>
-        <span id="recv-badge" class="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">輸入代碼</span>
+        <span id="recv-badge" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">輸入代碼</span>
       </div>
 
       <div class="p-5 space-y-5">
         <div id="recv-entry" class="space-y-5">
           <div class="text-center pt-2">
             <h3 class="text-base font-semibold">輸入 6 位數取件代碼</h3>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">支援連續輸入、退格與一鍵貼上</p>
+            <p class="mt-1 text-xs text-slate-400">支援連續輸入、退格與一鍵貼上</p>
           </div>
 
           <div class="flex items-center justify-center gap-2 sm:gap-2.5">
-            <input type="text" inputmode="numeric" maxlength="1" data-idx="0" aria-label="第 1 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
-            <input type="text" inputmode="numeric" maxlength="1" data-idx="1" aria-label="第 2 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
-            <input type="text" inputmode="numeric" maxlength="1" data-idx="2" aria-label="第 3 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
-            <span class="text-slate-300 dark:text-slate-600 font-bold text-lg select-none">-</span>
-            <input type="text" inputmode="numeric" maxlength="1" data-idx="3" aria-label="第 4 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
-            <input type="text" inputmode="numeric" maxlength="1" data-idx="4" aria-label="第 5 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
-            <input type="text" inputmode="numeric" maxlength="1" data-idx="5" aria-label="第 6 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
+            <input type="text" inputmode="numeric" maxlength="1" data-idx="0" aria-label="第 1 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-700 bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
+            <input type="text" inputmode="numeric" maxlength="1" data-idx="1" aria-label="第 2 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-700 bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
+            <input type="text" inputmode="numeric" maxlength="1" data-idx="2" aria-label="第 3 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-700 bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
+            <span class="text-slate-600 font-bold text-lg select-none">-</span>
+            <input type="text" inputmode="numeric" maxlength="1" data-idx="3" aria-label="第 4 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-700 bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
+            <input type="text" inputmode="numeric" maxlength="1" data-idx="4" aria-label="第 5 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-700 bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
+            <input type="text" inputmode="numeric" maxlength="1" data-idx="5" aria-label="第 6 碼" class="otp-input h-14 w-11 sm:h-16 sm:w-12 rounded-xl border-2 border-slate-700 bg-slate-800 text-center font-mono text-2xl font-bold transition tabular-nums" />
           </div>
 
           <div id="recv-pin-wrap" class="hidden space-y-1.5">
-            <label for="recv-pin-input" class="block text-xs font-medium text-slate-700 dark:text-slate-300">此傳輸已設定提取密碼：</label>
-            <input id="recv-pin-input" type="password" maxlength="12" placeholder="請輸入提取密碼" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
+            <label for="recv-pin-input" class="block text-xs font-medium text-slate-300">此傳輸已設定提取密碼：</label>
+            <input id="recv-pin-input" type="password" maxlength="12" placeholder="請輸入提取密碼" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
           </div>
 
-          <div id="recv-error" class="hidden rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 text-center"></div>
+          <div id="recv-error" class="hidden rounded-xl border border-red-900 bg-red-950/50 px-3.5 py-2.5 text-xs text-red-300 text-center"></div>
 
-          <button id="btn-recv-connect" type="button" class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed transition">
+          <button id="btn-recv-connect" type="button" class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed transition">
             驗證代碼並接收
           </button>
 
-          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 px-1">
-            <span>剩餘嘗試次數：<strong id="attempts-left" class="font-mono text-slate-700 dark:text-slate-200">5</strong> / 5</span>
-            <button id="btn-clear-otp" type="button" class="hover:text-slate-800 dark:hover:text-slate-200 transition">清空輸入</button>
+          <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+            <span>剩餘嘗試次數：<strong id="attempts-left" class="font-mono text-slate-200">5</strong> / 5</span>
+            <button id="btn-clear-otp" type="button" class="hover:text-slate-200 transition">清空輸入</button>
           </div>
         </div>
 
         <div id="recv-active" class="hidden space-y-4 animate-in">
-          <div class="rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/30 p-4 space-y-3">
+          <div class="rounded-2xl border border-emerald-900 bg-emerald-950/30 p-4 space-y-3">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-medium text-emerald-800 dark:text-emerald-300">已連線代碼 <span id="recv-code-label" class="font-mono font-bold"></span></span>
-              <span id="recv-type-badge" class="rounded-full bg-white dark:bg-slate-800 px-2 py-0.5 text-[11px] border border-emerald-200 dark:border-emerald-800 text-slate-700 dark:text-slate-300"></span>
+              <span class="font-medium text-emerald-300">已連線代碼 <span id="recv-code-label" class="font-mono font-bold"></span></span>
+              <span id="recv-type-badge" class="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] border border-emerald-800 text-slate-300"></span>
             </div>
 
-            <ul id="recv-files-list" class="hidden divide-y divide-emerald-100 dark:divide-emerald-900/50 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/60 max-h-40 overflow-y-auto"></ul>
+            <ul id="recv-files-list" class="hidden divide-y divide-emerald-900/50 rounded-xl bg-slate-900 border border-emerald-900/60 max-h-40 overflow-y-auto"></ul>
 
             <div id="recv-text-box" class="hidden space-y-2">
-              <pre id="recv-text-content" class="whitespace-pre-wrap break-words rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/60 p-3 text-xs font-sans text-slate-800 dark:text-slate-200 max-h-44 overflow-y-auto"></pre>
+              <pre id="recv-text-content" class="whitespace-pre-wrap break-words rounded-xl bg-slate-900 border border-emerald-900/60 p-3 text-xs font-sans text-slate-200 max-h-44 overflow-y-auto"></pre>
               <button id="btn-copy-recv-text" type="button" class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition">一鍵複製全部文字</button>
             </div>
           </div>
 
-          <div id="recv-progress-card" class="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+          <div id="recv-progress-card" class="rounded-xl border border-slate-800 p-4 space-y-2.5">
             <div class="flex items-center justify-between text-xs">
-              <span id="recv-status" class="font-medium text-slate-700 dark:text-slate-300">建立點對點連線中…</span>
-              <span id="recv-pct" class="font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">0%</span>
+              <span id="recv-status" class="font-medium text-slate-300">建立點對點連線中…</span>
+              <span id="recv-pct" class="font-mono font-semibold text-emerald-400 tabular-nums">0%</span>
             </div>
-            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
               <div id="recv-bar" class="h-full w-0 rounded-full bg-emerald-500 transition-all duration-150"></div>
             </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
               <span id="recv-bytes">—</span>
               <span id="recv-speed">—</span>
             </div>
           </div>
 
           <div class="flex gap-2.5">
-            <button id="btn-recv-reset" type="button" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition">返回</button>
+            <button id="btn-recv-reset" type="button" class="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition">返回</button>
           </div>
         </div>
       </div>
     </section>
 
     <!-- Local History -->
-    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-3">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">最近傳輸紀錄</h3>
-        <span id="history-count" class="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 tabular-nums">0 筆</span>
+    <section class="rounded-2xl border border-slate-800 bg-slate-900 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">最近傳輸紀錄</h3>
+        <span id="history-count" class="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300 tabular-nums">0 筆</span>
       </div>
-      <div id="history-empty" class="py-6 text-center text-xs text-slate-400 dark:text-slate-500">尚未有傳輸紀錄</div>
-      <ul id="history-list" class="hidden divide-y divide-slate-100 dark:divide-slate-800 max-h-44 overflow-y-auto"></ul>
+      <div id="history-empty" class="py-6 text-center text-xs text-slate-500">尚未有傳輸紀錄</div>
+      <ul id="history-list" class="hidden divide-y divide-slate-800 max-h-44 overflow-y-auto"></ul>
         </section>
 
-    <!-- About Watnexis -->
-    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm space-y-2">
-      <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-200">關於 Watnexis</h2>
-      <p class="text-xs leading-6 text-slate-600 dark:text-slate-400">
-        Watnexis 是一款免費的跨裝置檔案與文字傳輸工具。使用者不需要註冊或登入，只要透過六位數配對碼，就能在手機與電腦之間傳送檔案、文字及連結。傳輸採用 WebRTC 點對點連線，讓資料直接在裝置之間傳送，不經過伺服器儲存。
-      </p>
-    </section>
+    <!-- FAQ entry replaces the former About section -->
+    <div class="flex justify-center">
+      <button id="btn-open-faq" type="button" class="faq-open-button" aria-haspopup="dialog" aria-controls="faq-modal">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.4-1.8 3"/><path d="M12 17h.01"/></svg>
+        <span>常見問題 FAQ</span>
+      </button>
+    </div>
   </main>
+
+  <dialog id="faq-modal" class="faq-modal" aria-labelledby="faq-title" aria-describedby="faq-description">
+    <div class="faq-modal-header">
+      <div class="min-w-0">
+        <p class="faq-eyebrow">WATNEXIS HELP</p>
+        <h2 id="faq-title" class="faq-modal-title">常見問題 FAQ</h2>
+        <p id="faq-description" class="faq-modal-intro">關於配對、傳輸與隱私的常見說明。</p>
+      </div>
+      <button id="btn-close-faq" type="button" class="faq-close-button" aria-label="關閉常見問題" autofocus>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 6-12 12M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="faq-modal-content">
+      <section class="faq-category" aria-labelledby="faq-category-start">
+        <h3 id="faq-category-start" class="faq-category-title"><span>01</span> 開始使用</h3>
+        <details class="faq-item"><summary>Q1. Watnexis 是什麼？</summary><div class="faq-answer"><p>Watnexis 是免費、免註冊的跨裝置檔案與文字傳輸工具，使用六位數配對碼建立傳輸房間，讓不同裝置之間交換資料。</p></div></details>
+        <details class="faq-item"><summary>Q2. 需要註冊帳號嗎？</summary><div class="faq-answer"><p>不需要。開啟網站後即可建立房間，讓另一台裝置輸入配對碼加入。</p></div></details>
+        <details class="faq-item"><summary>Q3. 如何使用 Watnexis？</summary><div class="faq-answer"><p>傳送端選擇檔案或輸入文字，建立傳輸房間並取得六位數配對碼。接收端輸入配對碼後建立連線，即可開始傳輸。</p></div></details>
+      </section>
+
+      <section class="faq-category" aria-labelledby="faq-category-transfer">
+        <h3 id="faq-category-transfer" class="faq-category-title"><span>02</span> 檔案傳輸</h3>
+        <details class="faq-item"><summary>Q4. 檔案大小和數量有什麼限制？</summary><div class="faq-answer"><p>目前限制如下：</p><ul><li>單一檔案最大 100 MiB。</li><li>單次傳輸總容量最大 200 MiB。</li><li>最多選擇 20 個檔案。</li><li>文字內容上限為 1 MiB。</li></ul></div></details>
+        <details class="faq-item"><summary>Q5. 可以傳送哪些檔案？</summary><div class="faq-answer"><p>可以傳送一般檔案，包括圖片、影片、文件及其他檔案格式。實際可用性依裝置與瀏覽器支援情況而定。</p></div></details>
+        <details class="faq-item"><summary>Q6. 可以傳送文字和連結嗎？</summary><div class="faq-answer"><p>可以。除了檔案，也可以使用文字傳輸功能分享文字或連結。</p></div></details>
+        <details class="faq-item"><summary>Q7. 一般房間可以重複接收嗎？</summary><div class="faq-answer"><p>一般房間在有效期間內可以重複接收。房間內容在建立時固定，不能在第二次接收時更換檔案。</p></div></details>
+        <details class="faq-item"><summary>Q8. 什麼是取後即焚？</summary><div class="faq-answer"><p>取後即焚房間會在成功接收後銷毀，適合只想分享一次的情境。</p></div></details>
+        <details class="faq-item"><summary>Q9. 免費使用有流量或使用量限制嗎？</summary><div class="faq-answer"><p>Watnexis 使用 Cloudflare 提供配對及信令等後端功能，因此會受到平台使用額度限制。</p><p>正常使用 WebRTC 裝置直連時，檔案內容不會經過 Worker 傳輸，因此不會直接以檔案大小計入 Worker 請求流量。</p><p>如果連線使用 TURN 中繼，則可能涉及額外流量或費用。超過平台額度時，部分功能可能暫時無法使用。</p></div></details>
+      </section>
+
+      <section class="faq-category" aria-labelledby="faq-category-privacy">
+        <h3 id="faq-category-privacy" class="faq-category-title"><span>03</span> 隱私與安全</h3>
+        <details class="faq-item"><summary>Q10. 傳輸資料會儲存在伺服器嗎？</summary><div class="faq-answer"><p>正常檔案與文字傳輸使用 WebRTC DataChannel 在裝置之間傳送，不會先上傳到 Watnexis Worker 儲存。</p><p>配對與信令資料會經過 Cloudflare Worker，相關暫存資料會依程式設計清理。但 Cloudflare 等第三方平台可能依其服務政策產生連線或服務日誌，因此不能保證所有平台層資料都不留存。</p></div></details>
+        <details class="faq-item"><summary>Q11. 傳輸時對方看得到我的 IP 嗎？</summary><div class="faq-answer"><p>使用 STUN 建立直連時，雙方可能看到彼此的公開 IP。這是 WebRTC 連線方式的特性，因此 Watnexis 不應被視為匿名工具。</p></div></details>
+        <details class="faq-item"><summary>Q12. PIN 有什麼作用？</summary><div class="faq-answer"><p>PIN 用來限制房間存取，增加額外的存取驗證。但 PIN 不等同匿名，也不代表額外的端對端加密。</p></div></details>
+        <details class="faq-item"><summary>Q13. Watnexis 有使用加密嗎？</summary><div class="faq-answer"><p>WebRTC DataChannel 使用 DTLS 保護傳輸中的資料。但這不代表 Watnexis 已建立獨立於信令系統的完整應用層端對端加密及身分驗證機制。</p></div></details>
+      </section>
+
+      <section class="faq-category" aria-labelledby="faq-category-troubleshooting">
+        <h3 id="faq-category-troubleshooting" class="faq-category-title"><span>04</span> 疑難排解</h3>
+        <details class="faq-item"><summary>Q14. 傳輸中斷或連線失敗怎麼辦？</summary><div class="faq-answer"><p>請先確認：</p><ul><li>兩台裝置的網路正常。</li><li>瀏覽器保持開啟。</li><li>配對碼輸入正確。</li><li>瀏覽器或防火牆沒有阻擋連線。</li></ul><p>中途關閉網頁可能造成傳輸中斷，目前不支援自動續傳。</p></div></details>
+        <details class="faq-item"><summary>Q15. 支援哪些瀏覽器及裝置？</summary><div class="faq-answer"><p>建議使用支援現代 WebRTC 的新版瀏覽器。</p><p>專案目前提供實驗性的 Android Debug APK 建置流程；實際功能可能因作業系統、瀏覽器版本及裝置限制而異。</p></div></details>
+      </section>
+
+      <section class="faq-contact" aria-labelledby="faq-contact-title">
+        <h3 id="faq-contact-title">還有其他問題或建議嗎？</h3>
+        <p>如果常見問題沒有解決你的疑問，或你有新的功能想法，歡迎透過 GitHub Issues 與我們聯繫。</p>
+        <div class="faq-contact-actions">
+          <a href="https://github.com/W4ts0nyu/watnexis/issues/new?template=bug_report.yml" target="_blank" rel="noopener noreferrer">回報問題</a>
+          <a href="https://github.com/W4ts0nyu/watnexis/issues/new?template=feature_request.yml" target="_blank" rel="noopener noreferrer">提出功能建議</a>
+        </div>
+      </section>
+    </div>
+  </dialog>
 
   <div id="toast-box" class="pointer-events-none fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-2"></div>
 
